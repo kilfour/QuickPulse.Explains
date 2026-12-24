@@ -13,15 +13,18 @@ public class ASimpleFile
     [Fact]
     [DocHeader("Adding a `DocFile` Attribute")]
     [DocContent(
-@"By putting this attribute on the class, and calling `Explain<T>.This(...)` a file will be created in the
-specified location, relative to the solution root.
+@"Mark a class with `[DocFile]` and call `Explain.OnlyThis` to write its Markdown.
+
 ```csharp
+using QuickPulse.Explains;
+
+Explain.OnlyThis<ASimpleFile>(""HowTo.md"");
+
 [DocFile]
 public class ASimpleFile { }
-
-Explain.This<ASimpleFile>(""HowTo.md"");
 ```
-At this point the output will contain only a header, which is derived from the class name:
+
+The default heading comes from the class name.
 ```markdown
 # A Simple File
 ```")]
@@ -239,22 +242,14 @@ Renders as:
 
     [Fact]
     [DocContent(
-@"You could of course just put *'## Level Two'* etc. inside the previously shown `DocContent` attribute and be done with it.  
-That is how the previous version of this lib worked.  
-
-The advantage of using the `DocHeader` attribute is that it's level is based on context.
-
-You can if you have multiple *Doc-decorated* classes, render them all to one file.
-In which case header level is based on namespace *depth*.  
-
-You can also render them as separate files in which case each file will be rendered similarly to as what has been shown here.  
-And then there's also includes ... .  
+@"When you combine pages with `Explain.This`, namespace depth sets the heading level.
+With `Explain.These`, each page starts with its own top-level heading.
 ")]
-    [DocHeader("So What About These `DocInclude`'s ?")]
+    [DocHeader("Sharing content with `DocInclude`")]
     [DocContent(
-@"Well, let me show you.
+@"Use `DocInclude` to insert another type’s documentation. The included type can omit `[DocFile]`.
+Set `noHeader: true` to omit its heading. Includes can nest, but a cycle stops generation.
 
-Given this:
 ```csharp
 [DocFile]
 public class ASimpleFile 
@@ -277,7 +272,7 @@ It renders as:
 ## Some Other Class
 ### Header From SomeOtherClass Method
 ```
-> ⟲>-~~-<⟲
+Links and table links in shared content resolve relative to the page that includes it.
 ")]
     public void DocIncludes()
     {

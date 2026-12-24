@@ -7,7 +7,7 @@ using System.Text;
 
 namespace QuickPulse.Explains.Monastery;
 
-public static class Scriptorium
+internal static class Scriptorium
 {
     private const char Separator = '/';
 
@@ -51,17 +51,17 @@ public static class Scriptorium
         return new string('`', Math.Max(3, longestRun + 1));
     }
 
-    private static Flow<Flow> BarChart(BarChartFragment fragment) =>
+    private static Flow<Flow> Chart(ChartFragment fragment) =>
         from start in Pulse.Trace("```mermaid")
         from chart in Pulse.Trace("xychart-beta")
         from title in Pulse.Trace($"    title \"{EscapeMermaidLabel(fragment.Title)}\"")
         from xAxis in Pulse.Trace($"    x-axis \"{EscapeMermaidLabel(fragment.XAxis)}\" [{string.Join(", ", fragment.XValues)}]")
         from yAxis in Pulse.Trace(YAxis(fragment))
-        from bars in Pulse.Trace($"    bar [{string.Join(", ", fragment.YValues)}]")
+        from series in Pulse.Trace($"    {fragment.Series} [{string.Join(", ", fragment.YValues)}]")
         from end in Pulse.Trace("```")
         select Flow.Continue;
 
-    private static string YAxis(BarChartFragment fragment) =>
+    private static string YAxis(ChartFragment fragment) =>
         fragment.YAxisMinimum is double minimum && fragment.YAxisMaximum is double maximum
             ? $"    y-axis \"{EscapeMermaidLabel(fragment.YAxis)}\" {FormatNumber(minimum)} --> {FormatNumber(maximum)}"
             : $"    y-axis \"{EscapeMermaidLabel(fragment.YAxis)}\"";
@@ -107,13 +107,20 @@ public static class Scriptorium
         from _2 in Pulse.ToFlowIf(!noHeader, Explanation!, () => include.Explanation)
         select Flow.Continue;
 
+    private sealed record LinkContext(Page? Page)
+    {
+        public string Resolve(ILink link, Type? target, string anchor = "")
+        {
+            if (Page is null) return link.LocalLink;
+            if (Page.SourceType is null || target is null) return link.Link;
+            return TheCartographer.ChartLinkPath(Page.SourceType, target) + anchor;
+        }
+    }
+
     private static Flow<Flow> Link(LinkFragment fragment) =>
-        from includeLinks in Pulse.Draw<bool>()
-        from includes in Pulse.Draw<IReadOnlyCollection<Inclusion>>()
+        from links in Pulse.Draw<LinkContext>()
         from newLine in Pulse.Trace("")
-        let link = includeLinks
-           ? fragment.Link
-           : fragment.LocalLink
+        let link = links.Resolve(fragment, fragment.Target, fragment.Anchor)
         from _2 in Pulse.Trace($"[{fragment.Name}]: {link}")
         select Flow.Continue;
 
@@ -128,10 +135,8 @@ public static class Scriptorium
             .ReplaceLineEndings("<br>");
 
     private static Flow<Flow> Row(RowFragment fragment) =>
-        from includeLinks in Pulse.Draw<bool>()
-        let link = includeLinks
-            ? fragment.FirstCell.Link
-            : fragment.FirstCell.LocalLink
+        from links in Pulse.Draw<LinkContext>()
+        let link = links.Resolve(fragment.FirstCell, fragment.FirstCell.Target)
         let firstCell = $"[{fragment.FirstCell.Content}]({link})"
         let cells = fragment.Cells.Select(a => a.Content).Prepend(firstCell)
         from row in Pulse.ToFlow(TableRow, cells)
@@ -149,7 +154,7 @@ public static class Scriptorium
             HeaderFragment a => Pulse.ToFlow(b => Pulse.ToFlow(Header, b), a),
             ContentFragment a => Pulse.ToFlow(Content, a),
             CodeFragment a => Pulse.ToFlow(Code, a),
-            BarChartFragment a => Pulse.ToFlow(BarChart, a),
+            ChartFragment a => Pulse.ToFlow(Chart, a),
             CodeExampleFragment a => Pulse.ToFlow(CodeExample, a),
             InclusionFragment a => Pulse.ToFlow(Include, a),
             LinkFragment a => Pulse.ToFlow(Link, a),
@@ -171,14 +176,14 @@ public static class Scriptorium
 
     // this is the entrypoint for single page doc
     public static Flow<Flow> Book(Book book) =>
-        from excludeLinks in Pulse.Prime(() => false)
+        from links in Pulse.Prime(() => new LinkContext(null))
         from initialize in Pulse.ToFlow(LoadReference, book)
         from _ in Pulse.ToFlow(BookPage, book.Pages)
         select Flow.Continue;
 
     // this is the entry point for writing a doc folder
     public static Flow<Flow> SinglePage(SinglePage pageAndReference) =>
-        from includeLinks in Pulse.Prime(() => true)
+        from links in Pulse.Prime(() => new LinkContext(pageAndReference.Page))
         from initialize in Pulse.ToFlow(LoadReference, pageAndReference)
         from _ in Pulse.Scoped<int>(a => 1, Pulse.ToFlow(Explanation, pageAndReference.Page.Explanation))
         select Flow.Continue;

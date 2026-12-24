@@ -2,13 +2,10 @@ using QuickPulse.Explains.Abstractions;
 
 namespace QuickPulse.Explains;
 
-/// <summary>
-/// Adds a plain text or Markdown paragraph to the generated documentation.
-/// The content is rendered exactly as provided and can be used for explanations,
-/// notes, or narrative sections alongside code examples and headers.
-/// </summary>
+/// <summary>Adds plain text or Markdown followed by a Markdown line break.</summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = true)]
 public class DocContentAttribute(string content) : DocFragmentAttribute
 {
+    /// <summary>Markdown text to render.</summary>
     public string Content { get; } = content;
 }

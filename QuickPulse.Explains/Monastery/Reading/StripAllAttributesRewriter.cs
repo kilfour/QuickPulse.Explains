@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-public sealed class StripAllAttributesRewriter : CSharpSyntaxRewriter
+internal sealed class StripAllAttributesRewriter : CSharpSyntaxRewriter
 {
     private readonly HashSet<string> compositionAttributes;
 
@@ -22,6 +22,7 @@ public sealed class StripAllAttributesRewriter : CSharpSyntaxRewriter
         "CodeRemove",
         "CodeFormat",
         "DocBarChart",
+        "DocLineChart",
         "DocCode",
         "DocCodeFile",
         "DocColumn",

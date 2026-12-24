@@ -1,11 +1,17 @@
 namespace QuickPulse.Explains;
 
-/// <summary>
-/// Marks a code region or pattern to be removed when embedding code in documentation.
-/// Functions as a shorthand for <see cref="CodeReplaceAttribute"/> with an empty replacement,
-/// allowing cleanup of boilerplate or irrelevant lines in extracted examples.
-/// </summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+/// <summary>Removes every occurrence of a nonempty literal from each extracted line.</summary>
+/// <remarks>
+/// Equivalent to <see cref="CodeReplaceAttribute"/> with an empty replacement.
+/// </remarks>
+[AttributeUsage(
+    AttributeTargets.Class |
+    AttributeTargets.Struct |
+    AttributeTargets.Method |
+    AttributeTargets.Constructor |
+    AttributeTargets.Property |
+    AttributeTargets.Field,
+    AllowMultiple = true)]
 public class CodeRemoveAttribute(string from) : CodeReplaceAttribute(from, "")
 {
 }

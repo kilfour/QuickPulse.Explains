@@ -1,6 +1,7 @@
 namespace QuickPulse.Explains.Monastery.Fragments;
 
-public record BarChartFragment(
+internal record ChartFragment(
+    string Series,
     string Title,
     string XAxis,
     string YAxis,

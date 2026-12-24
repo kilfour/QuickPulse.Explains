@@ -12,8 +12,9 @@ public class DocBarChartAttribute(
     string dataMember,
     string title,
     string xAxis,
-    string yAxis) : DocFragmentAttribute
+    string yAxis) : DocFragmentAttribute, IChart
 {
+    /// <summary>Reads chart data from another type and scales the vertical axis automatically.</summary>
     public DocBarChartAttribute(
         Type dataSourceType,
         string dataMember,
@@ -25,6 +26,7 @@ public class DocBarChartAttribute(
         DataSourceType = dataSourceType;
     }
 
+    /// <summary>Reads chart data from the documentation type with explicit vertical axis bounds.</summary>
     public DocBarChartAttribute(
         string dataMember,
         string title,
@@ -38,6 +40,7 @@ public class DocBarChartAttribute(
         YAxisMaximum = yAxisMaximum;
     }
 
+    /// <summary>Reads chart data from another type with explicit vertical axis bounds.</summary>
     public DocBarChartAttribute(
         Type dataSourceType,
         string dataMember,
@@ -52,11 +55,18 @@ public class DocBarChartAttribute(
         YAxisMaximum = yAxisMaximum;
     }
 
+    /// <summary>Type declaring the data member, or null to use the documentation type.</summary>
     public Type? DataSourceType { get; }
+    /// <summary>Name of the static field or property supplying numeric (x, y) pairs.</summary>
     public string DataMember { get; } = dataMember;
+    /// <summary>Chart title.</summary>
     public string Title { get; } = title;
+    /// <summary>Horizontal axis label.</summary>
     public string XAxis { get; } = xAxis;
+    /// <summary>Vertical axis label.</summary>
     public string YAxis { get; } = yAxis;
+    /// <summary>Lower bound of the vertical axis, or null for automatic scaling.</summary>
     public double? YAxisMinimum { get; }
+    /// <summary>Upper bound of the vertical axis, or null for automatic scaling.</summary>
     public double? YAxisMaximum { get; }
 }

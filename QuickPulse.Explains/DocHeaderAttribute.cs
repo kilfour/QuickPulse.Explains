@@ -10,6 +10,8 @@ namespace QuickPulse.Explains;
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = true)]
 public class DocHeaderAttribute(string header, int level = 0) : DocFragmentAttribute
 {
+    /// <summary>Heading text without Markdown heading markers.</summary>
     public string Header { get; } = header;
+    /// <summary>Offset added to the surrounding heading depth.</summary>
     public int Level { get; } = level;
 }

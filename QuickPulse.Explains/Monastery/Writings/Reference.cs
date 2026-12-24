@@ -1,5 +1,5 @@
 namespace QuickPulse.Explains.Monastery.Writings;
 
-public abstract record Reference(
+internal abstract record Reference(
     IReadOnlyCollection<Inclusion> Inclusions,
     IReadOnlyCollection<Example> Examples);

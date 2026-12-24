@@ -7,11 +7,7 @@ namespace QuickPulse.Explains.DontInclude;
 public class Spike
 {
 
-    // [Fact]
     [Fact(Skip = "explicit")]
-    // [DocExample(typeof(Spike), "NopeNotHere")]
-    // [DocExample(typeof(Generic<string>))]
-    // [DocCodeFile("NotHere.txt", "markdown")]
     public void Content()
     {
         Explain.OnlyThis<Spike>("Spike.md");
@@ -35,12 +31,10 @@ public class Spike
     [CodeSnippet]
     [CodeReplace("text", "comment")]
     [CodeReplace("some", "a")]
-    // [CodeReplace("", "FRED")]
     private void Foo()
     {
         // just some text { a { b } }
     }
-
 
     [CodeExample]
     [CodeReplace("just some text", "replaced")]
@@ -48,7 +42,6 @@ public class Spike
     {
         // just some text { }
     }
-
 
     [CodeExample]
     [CodeReplace("Method", "MyMethod")]

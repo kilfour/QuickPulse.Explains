@@ -2,11 +2,10 @@ using System.Runtime.CompilerServices;
 
 namespace QuickPulse.Explains;
 
-/// <summary>
-/// Marks a method whose body should be extracted and embedded as a code snippet in generated documentation.
-/// Unlike <see cref="CodeExampleAttribute"/>, this includes only the method body,
-/// omitting the signature and declaration details.
-/// </summary>
+/// <summary>Extracts a method or constructor body, a field initializer, or a property expression, initializer or getter body.</summary>
+/// <remarks>
+/// For complete declarations, including classes and structs, use <see cref="CodeExampleAttribute"/>.
+/// </remarks>
 [AttributeUsage(
     AttributeTargets.Class |
     AttributeTargets.Struct |
@@ -19,7 +18,9 @@ public class CodeSnippetAttribute(
     [CallerFilePath] string file = "",
     [CallerLineNumber] int line = 0) : Abstractions.CodeAttribute
 {
+    /// <summary>Source file containing the marker, captured at the call site.</summary>
     public string File { get; } = file;
+    /// <summary>One-based source line of the marker.</summary>
     public int Line { get; } = line;
 }
 

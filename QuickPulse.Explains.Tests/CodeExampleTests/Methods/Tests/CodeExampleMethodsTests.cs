@@ -14,7 +14,6 @@ public class CodeExampleMethodsTests
         TheScribe.GetArtery = a => collector;
         Explain.This<MethodsModel>("Whatever");
         var reader = LinesReader.FromStringList([.. collector.Values]);
-        // reader.AsAssertsToLogFile();
 
         Assert.Equal("# Methods Model", reader.NextLine());
 
@@ -42,10 +41,6 @@ public class CodeExampleMethodsTests
 
         Assert.True(reader.EndOfContent());
     }
-
-    // [DocFile]
-    // [DocExample(typeof(MethodsModel), nameof(MethodsModel.MethodFour))]
-    // public class MethodOneSut { }
 
     [Fact]
     public void Debug()

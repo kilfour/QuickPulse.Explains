@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
-    <Version>0.3.20</Version>
+    <Version>0.4.0</Version>
     <Authors>Kilfour</Authors>
     
     <PackageId>QuickPulse.Explains</PackageId>
@@ -24,15 +24,9 @@
 
     <!-- Docs & symbols -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>1591</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-
-    <!-- SourceLink / determinism / validation -->
-    <!-- <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-    <EnablePackageValidation>true</EnablePackageValidation> -->
 
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
@@ -42,15 +36,10 @@
     <None Include="$(MSBuildThisFileDirectory)..\icon.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
-  <!-- <ItemGroup>
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="All" />
-  </ItemGroup> -->
-
-
   <ItemGroup>
+    <InternalsVisibleTo Include="QuickPulse.Explains.Tests" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
     <PackageReference Include="QuickPulse" Version="0.4.0" /> 
-    <!-- <ProjectReference Include="..\..\QuickPulse\QuickPulse\QuickPulse.csproj" /> -->
   </ItemGroup>
 
 

@@ -17,7 +17,7 @@ using System.Text;
 
 namespace QuickPulse.Explains.Monastery;
 
-public static class TheArchivist
+internal static class TheArchivist
 {
     private static readonly AsyncLocal<Func<ICodeLocator>?> _override = new();
 
@@ -47,7 +47,7 @@ public static class TheArchivist
             .Where(type => IsNamespaceInScope(root.Namespace, type.Namespace))
             .ToReadOnlyCollection();
         var pages = pageTypes
-            .Select(type => new Page(GetExplanation(type), TheCartographer.ChartPath(root, type)))
+            .Select(type => new Page(GetExplanation(type), TheCartographer.ChartPath(root, type)) { SourceType = type })
             .ToReadOnlyCollection();
         var inclusions = ResolveInclusions(pageTypes, GetExplanation);
         var examples = ResolveExamples(
@@ -249,17 +249,18 @@ public static class TheArchivist
         DocHeaderAttribute a => new HeaderFragment(a.Header, a.Level),
         DocContentAttribute a => new ContentFragment(a.Content),
         DocCodeAttribute a => new CodeFragment(a.Code, a.Language),
-        DocBarChartAttribute a => BarChartFrom(type, a),
+        DocBarChartAttribute a => ChartFrom(type, a, "bar"),
+        DocLineChartAttribute a => ChartFrom(type, a, "line"),
         DocIncludeAttribute a => new InclusionFragment(a.Included, a.NoHeader),
         DocExampleAttribute a => new CodeExampleFragment(a.Name, a.Language, a.SourceType),
         DocCodeFileAttribute a => new CodeFragment(TheCartographer.GetFileContents(a.Path, a.Filename, a.SkipLines, a.NumberOfLines), a.Language),
         DocRawFileAttribute a => new ContentFragment(TheCartographer.GetRawFileContents(a.Path, a.Filename)),
-        DocLinkAttribute a => new LinkFragment(a.Name, GetLinkLocation(type, a), GetLocalLinkLocation(a)),
+        DocLinkAttribute a => CreateLink(type, a),
         DocTableAttribute a => new TableFragment(a.Columns, GetColumns(type, a)),
         _ => throw new NotSupportedException(attr.GetType().Name)
     };
 
-    private static BarChartFragment BarChartFrom(Type type, DocBarChartAttribute attribute)
+    private static ChartFragment ChartFrom(Type type, IChart attribute, string series)
     {
         var dataSourceType = attribute.DataSourceType ?? type;
         const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -290,6 +291,7 @@ public static class TheArchivist
         }
 
         return new(
+            series,
             attribute.Title,
             attribute.XAxis,
             attribute.YAxis,
@@ -299,7 +301,7 @@ public static class TheArchivist
             attribute.YAxisMaximum);
     }
 
-    private static string FormatChartValue(object? value, Type type, DocBarChartAttribute attribute)
+    private static string FormatChartValue(object? value, Type type, IChart attribute)
     {
         if (value is null || value is not IConvertible)
             throw new InvalidOperationException(
@@ -318,12 +320,12 @@ public static class TheArchivist
         }
     }
 
-    private static string GetLinkLocation(Type root, DocLinkAttribute attribute)
+    private static LinkFragment CreateLink(Type owner, DocLinkAttribute attribute)
     {
-        var path = TheCartographer.ChartLinkPath(root, attribute.Target);
-        return string.IsNullOrWhiteSpace(attribute.Section)
-            ? path
-            : $"{path}#{FormatLink(attribute.Section)}";
+        var path = TheCartographer.ChartLinkPath(owner, attribute.Target);
+        var local = GetLocalLinkLocation(attribute);
+        var anchor = string.IsNullOrWhiteSpace(attribute.Section) ? "" : local;
+        return new(attribute.Name, path + anchor, local) { Target = attribute.Target, Anchor = anchor };
     }
 
     private static string GetLocalLinkLocation(DocLinkAttribute attribute)
@@ -379,7 +381,7 @@ public static class TheArchivist
                     if (string.IsNullOrWhiteSpace(content))
                         content = GetHeaderText(rowType);
                     var path = TheCartographer.ChartLinkPath(type, rowType);
-                    firstCell = new(content, path, GetLocalLinkLocation(rowType));
+                    firstCell = new(content, path, GetLocalLinkLocation(rowType)) { Target = rowType };
                     continue;
                 }
                 cells.Add(new(content));

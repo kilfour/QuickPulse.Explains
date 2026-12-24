@@ -1,3 +1,6 @@
 namespace QuickPulse.Explains.Monastery.Writings;
 
-public record Page(Explanation Explanation, string Path);
+internal record Page(Explanation Explanation, string Path)
+{
+    internal Type? SourceType { get; init; }
+}

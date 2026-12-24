@@ -7,5 +7,6 @@ namespace QuickPulse.Explains;
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
 public class DocFileHeaderAttribute(string header) : Attribute
 {
+    /// <summary>Heading text without Markdown heading markers.</summary>
     public string Header { get; } = header;
 }

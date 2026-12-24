@@ -1,3 +1,12 @@
+### 0.4.0: unreleased
+- Added `DocLineChart` for Mermaid line charts with the same data sources and optional Y-axis bounds as `DocBarChart`.
+- **Breaking change** — Types in `QuickPulse.Explains.Monastery` and its subnamespaces are now internal. Use `Explain.This`, `Explain.OnlyThis`, or `Explain.These` to generate documentation.
+- Completed XML documentation for the public API and made missing documentation a build error.
+- Extended `CodeReplace`, `CodeRemove`, and `CodeFormat` to structs, constructors, properties, and fields.
+- Fixed discovery of code examples and snippets on properties and constructors. Use `.ctor` for instance constructors and `.cctor` for static constructors in `DocExample`.
+- Fixed links and table links in included content so they resolve relative to each published page.
+- Updated `Explain.These` to report duplicate output paths and conflicts with `ToC.md` before writing any files.
+
 ### 0.3.20
 - Added `IExplainsAttribute` for composing documentation and code attributes in one reusable attribute.
 

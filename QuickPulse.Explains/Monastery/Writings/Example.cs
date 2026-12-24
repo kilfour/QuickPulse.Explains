@@ -1,3 +1,3 @@
 namespace QuickPulse.Explains.Monastery.Writings;
 
-public record Example(string Name, string Code);
+internal record Example(string Name, string Code);

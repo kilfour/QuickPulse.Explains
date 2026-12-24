@@ -1,6 +1,6 @@
 namespace QuickPulse.Explains.Monastery.Writings;
 
-public record Book(
+internal record Book(
     IReadOnlyCollection<Page> Pages,
     IReadOnlyCollection<Inclusion> Inclusions,
     IReadOnlyCollection<Example> Examples)

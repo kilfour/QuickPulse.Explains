@@ -3,6 +3,8 @@ using QuickPulse.Explains.Exceptions.Abstractions;
 namespace QuickPulse.Explains.Exceptions;
 
 
+/// <summary>Thrown when a requested example or snippet cannot be found.</summary>
+/// <param name="name">Name of the affected example.</param>
 public class CodeExampleNotFoundException(string name)
     : QuickPulseExplainsException(GetMessage(name))
 {

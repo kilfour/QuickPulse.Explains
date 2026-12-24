@@ -2,11 +2,10 @@ using System.Runtime.CompilerServices;
 
 namespace QuickPulse.Explains;
 
-/// <summary>
-/// Marks a class or method as a source for code extraction.
-/// Used by documentation generators to embed the exact code from the
-/// original file and line location where this attribute is applied.
-/// </summary>
+/// <summary>Marks a class, struct, method, constructor, property or field for extraction as a complete declaration.</summary>
+/// <remarks>
+/// Use <see cref="CodeSnippetAttribute"/> to extract only a body or initializer.
+/// </remarks>
 [AttributeUsage(
     AttributeTargets.Class |
     AttributeTargets.Struct |
@@ -19,6 +18,8 @@ public class CodeExampleAttribute(
     [CallerFilePath] string file = "",
     [CallerLineNumber] int line = 0) : Abstractions.CodeAttribute
 {
+    /// <summary>Source file containing the marker, captured at the call site.</summary>
     public string File { get; } = file;
+    /// <summary>One-based source line of the marker.</summary>
     public int Line { get; } = line;
 }

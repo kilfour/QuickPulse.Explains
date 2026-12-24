@@ -4,7 +4,6 @@ using QuickPulse.Explains.Text;
 
 namespace QuickPulse.Explains.Tests.Reference;
 
-//[DocFile]
 public class DocFileTests
 {
     [Fact]

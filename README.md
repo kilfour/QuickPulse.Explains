@@ -1,21 +1,39 @@
 # QuickPulse.Explains
-`QuickPulse.Explains` is a lightweight documentation generator for C# projects,
-designed to turn `[Doc]`-annotated test classes and methods into clean, structured Markdown files.
-It leverages the `QuickPulse` library for declarative flow composition and supports
-both single-file and multi-file generation with namespace-based filtering.
+Generate Markdown from C# classes and test methods with `QuickPulse.Explains`.
+Install the package in the project that contains your documentation.
+
+```sh
+dotnet add package QuickPulse.Explains
+```
+
+Import `QuickPulse.Explains` and mark each page with `[DocFile]`.
+Choose how to publish the pages in the assembly containing `T`.
+
+| Call | Output |
+| --- | --- |
+| `Explain.OnlyThis<T>("page.md")` | One page for `T` and its explicit includes. |
+| `Explain.This<T>("guide.md")` | One file combining pages in the namespace of `T` and its descendants. |
+| `Explain.These<T>("docs")` | One file per page in that scope, plus `ToC.md`. |
+
+When publishing a folder, each page needs a unique output path. The root file `ToC.md` is reserved.
+
+**Upgrading to 0.4.0** — The `Monastery` namespaces are now internal. Use the three `Explain` methods above to generate documentation.
   
 ## A Simple File
 This example shows how to add documentation for a simple file.  
 ### Adding a `DocFile` Attribute
-By putting this attribute on the class, and calling `Explain<T>.This(...)` a file will be created in the
-specified location, relative to the solution root.
+Mark a class with `[DocFile]` and call `Explain.OnlyThis` to write its Markdown.
+
 ```csharp
+using QuickPulse.Explains;
+
+Explain.OnlyThis<ASimpleFile>("HowTo.md");
+
 [DocFile]
 public class ASimpleFile { }
-
-Explain.This<ASimpleFile>("HowTo.md");
 ```
-At this point the output will contain only a header, which is derived from the class name:
+
+The default heading comes from the class name.
 ```markdown
 # A Simple File
 ```  
@@ -114,21 +132,13 @@ Renders as:
 ### Level Three
 ```
   
-You could of course just put *'## Level Two'* etc. inside the previously shown `DocContent` attribute and be done with it.  
-That is how the previous version of this lib worked.  
-
-The advantage of using the `DocHeader` attribute is that it's level is based on context.
-
-You can if you have multiple *Doc-decorated* classes, render them all to one file.
-In which case header level is based on namespace *depth*.  
-
-You can also render them as separate files in which case each file will be rendered similarly to as what has been shown here.  
-And then there's also includes ... .  
+When you combine pages with `Explain.This`, namespace depth sets the heading level.
+With `Explain.These`, each page starts with its own top-level heading.
   
-### So What About These `DocInclude`'s ?
-Well, let me show you.
+### Sharing content with `DocInclude`
+Use `DocInclude` to insert another type’s documentation. The included type can omit `[DocFile]`.
+Set `noHeader: true` to omit its heading. Includes can nest, but a cycle stops generation.
 
-Given this:
 ```csharp
 [DocFile]
 public class ASimpleFile 
@@ -151,46 +161,72 @@ It renders as:
 ## Some Other Class
 ### Header From SomeOtherClass Method
 ```
-> ⟲>-~~-<⟲
+Links and table links in shared content resolve relative to the page that includes it.
   
 ## The Living Doc
-**QuickPulse.Explains** supports embedding source code directly into generated documentation through
-a set of Code... attributes.  
-These attributes don't create documentation content themselves, instead,
-they reference code from your project so it can be displayed alongside explanations, headers, and other doc elements. 
+Mark the source with `CodeExample` or `CodeSnippet`, then use `DocExample` where the code should appear.
+Keep the original C# files available when generating documentation. The generator reads them using the file path and line recorded at compile time.
 
-In order to include the examples one needs to apply a `DocExample` attribute which will inject the referenced example in the markdown doc.  
-
-Example:
 ```csharp
 [DocFile]
-[DocExample(typeof(Bar))]
-public class Foo
+[DocExample(typeof(Settings), nameof(Settings.RetryLimit))]
+public class Guide { }
+```
+  
+```csharp
+public class Settings
 {
     [CodeExample]
-    private class Bar
-    {
-        public int Method() { return 42; }
-    }
+    [CodeReplace("3", "5")]
+    public int RetryLimit => 3;
 }
 ```
-Renders as:
-````
-# Foo
+The generated example shows the replacement. The value in the running program stays the same.  
 ```csharp
-private class Bar
+public int RetryLimit => 5;
+```
+### Choosing what to extract
+`CodeExample` includes the full declaration of a class, struct, method, constructor, property or field.  
+`CodeSnippet` extracts a method or constructor body, a property expression, initializer or getter body, or a field initializer.
+
+Use `[DocExample(typeof(Settings))]` for a marked type. For a member, supply its name as the second argument.
+Use `".ctor"` for an instance constructor and `".cctor"` for a static constructor. Mark only one overload per name.
+
+### Transforming extracted code
+
+The generator removes documentation attributes, then applies `CodeReplace` and `CodeRemove` in order.
+Both match literal text within each line. For custom formatting, implement `ICodeFormatter` from
+`QuickPulse.Explains.Formatters` and apply `[CodeFormat(typeof(MyFormatter))]`.
+The formatter needs a public parameterless constructor. Formatters run before the generator removes common indentation.
+
+### Including external files
+
+`[DocCodeFile("Example.cs", "csharp", skipLines: 2, numberOfLines: 5)]` skips two lines and displays the next five in a code block.
+Omit `numberOfLines` to include all remaining lines. Use `[DocRawFile("notes.md")]` to insert Markdown directly.
+Relative paths start in the directory containing the source file where you applied the attribute.
+  
+### Line and bar charts
+Use `DocLineChart` to show a trend or `DocBarChart` to compare values.
+Both read numeric (x, y) pairs from a static field or property. Mermaid displays the x labels in the order supplied.
+Omit the last two arguments to scale the vertical axis automatically.
+
+Include this example with `[DocInclude(typeof(ResponseTimes), noHeader: true)]`.
+  
+```csharp
+[DocLineChart(nameof(Samples), "Response time", "Minute", "Milliseconds", 0, 100)]
+public class ResponseTimes
 {
-    public int Method() { return 42; }
+    private static (int Minute, int Milliseconds)[] Samples =>
+        [(1, 80), (2, 52), (3, 64), (4, 38), (5, 25)];
 }
 ```
-````
-
-All extracted code is formatted and syntax-highlighted automatically, preserving indentation and spacing.
-This ensures your documentation always reflects the current, runnable source without manual copy-paste.  
-`CodeExample` extracts a method or class for use as an example to be included later.  
-`CodeSnippet` is similar to CodeExample, only it extracts the body of a method, ignoring the signature.  
-`DocCodeFile` pulls in an entire file.
-The path to the file needs to be specified and is relative to the class containing the attribute.  
+```mermaid
+xychart-beta
+    title "Response time"
+    x-axis "Minute" [1, 2, 3, 4, 5]
+    y-axis "Milliseconds" 0 --> 100
+    line [80, 52, 64, 38, 25]
+```
 ## Talking About The Tools
 As I use aforementioned method off documenting stuff in all of my test projects, I will most likely end up putting
 all of the various tools which are duplicated across multiple projects right now inside of this little box over here.  

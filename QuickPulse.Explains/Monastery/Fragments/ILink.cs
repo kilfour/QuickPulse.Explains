@@ -1,6 +1,6 @@
 namespace QuickPulse.Explains.Monastery.Fragments;
 
-public interface ILink
+internal interface ILink
 {
     string Link { get; }
     string LocalLink { get; }

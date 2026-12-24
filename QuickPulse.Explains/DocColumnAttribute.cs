@@ -8,6 +8,8 @@ namespace QuickPulse.Explains;
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
 public class DocColumnAttribute(string columnName, string content) : Attribute
 {
+    /// <summary>Column heading that identifies this cell.</summary>
     public string ColumnName { get; } = columnName;
+    /// <summary>Markdown text to render.</summary>
     public string Content { get; } = content;
 }

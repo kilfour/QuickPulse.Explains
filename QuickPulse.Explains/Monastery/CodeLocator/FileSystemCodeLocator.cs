@@ -1,6 +1,6 @@
 namespace QuickPulse.Explains.Monastery.CodeLocator;
 
-public class FileSystemCodeLocator : ICodeLocator
+internal class FileSystemCodeLocator : ICodeLocator
 {
     public IEnumerable<string> ReadAfter(string file, int line) =>
         File.ReadLines(file).Skip(line);

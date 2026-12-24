@@ -2,7 +2,7 @@ using QuickPulse.Explains.Exceptions;
 
 namespace QuickPulse.Explains.Monastery;
 
-public static class TheCartographer
+internal static class TheCartographer
 {
     public static string ChartPath(Type root, Type current)
     {

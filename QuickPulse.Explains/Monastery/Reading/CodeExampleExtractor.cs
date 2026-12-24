@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace QuickPulse.Explains.Monastery.Reading;
 
-public static class CodeExampleExtractor
+internal static class CodeExampleExtractor
 {
     public static string Extract(string filePath, int lineNumber, bool asSnippet)
     {

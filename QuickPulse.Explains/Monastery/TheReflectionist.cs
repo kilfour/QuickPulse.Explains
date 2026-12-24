@@ -5,7 +5,7 @@ using QuickPulse.Explains.Formatters;
 
 namespace QuickPulse.Explains.Monastery;
 
-public static class TheReflectionist
+internal static class TheReflectionist
 {
     public static IOrderedEnumerable<Type> GetDocFileTypes(Type[] types) =>
         types.Where(a => a.GetCustomAttributes<DocFileAttribute>(false).Any())
@@ -44,6 +44,8 @@ public static class TheReflectionist
     internal static List<(string Name, CodeAttribute[] Attributes)> GetCodeSources(Type[] types, HashSet<string>? referencedNames = null) =>
         types.SelectMany(type => new MemberInfo[] { type }
             .Concat(type.GetMethods(Flags))
+            .Concat(type.GetConstructors(Flags))
+            .Concat(type.GetProperties(Flags))
             .Concat(type.GetFields(Flags)))
             .Select(member => (Member: member,
                 Name: member is Type type ? type.FullName! : $"{member.DeclaringType!.FullName}.{member.Name}"))

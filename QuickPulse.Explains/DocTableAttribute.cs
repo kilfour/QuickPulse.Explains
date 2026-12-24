@@ -10,6 +10,8 @@ namespace QuickPulse.Explains;
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = true)]
 public class DocTableAttribute(string namespaceName, params string[] columns) : DocFragmentAttribute
 {
+    /// <summary>Child namespace containing the row types.</summary>
     public string NamespaceName { get; } = namespaceName;
+    /// <summary>Column headings in display order. The first column links to each row’s document.</summary>
     public string[] Columns { get; } = columns;
 }
