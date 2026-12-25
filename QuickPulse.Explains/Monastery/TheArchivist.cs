@@ -260,7 +260,7 @@ internal static class TheArchivist
         _ => throw new NotSupportedException(attr.GetType().Name)
     };
 
-    private static ChartFragment ChartFrom(Type type, IChart attribute, string series)
+    private static ChartFragment ChartFrom(Type type, IChart attribute, string plotType)
     {
         var dataSourceType = attribute.DataSourceType ?? type;
         const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -274,50 +274,79 @@ internal static class TheArchivist
                 $"Static chart data member '{attribute.DataMember}' was not found on '{dataSourceType.FullName}'.")
         };
 
-        if (data is not IEnumerable points)
-            throw new InvalidOperationException(
-                $"Chart data member '{dataSourceType.FullName}.{attribute.DataMember}' must be an enumerable of (x, y) tuples.");
+        var source = $"Chart data member '{dataSourceType.FullName}.{attribute.DataMember}'";
+        if (data is not IEnumerable items || data is string)
+            throw new InvalidOperationException($"{source} must supply an enumerable of (x, y) tuples or ChartSeries.");
 
-        var xValues = new List<string>();
-        var yValues = new List<string>();
-        foreach (var point in points)
+        var labels = new List<ChartLabel>();
+        var plots = new List<ChartPlot>();
+        var names = new HashSet<string>();
+        var unnamed = new List<string>();
+        foreach (var item in items)
         {
-            if (point is not ITuple tuple || tuple.Length != 2)
-                throw new InvalidOperationException(
-                    $"Chart data member '{dataSourceType.FullName}.{attribute.DataMember}' must contain (x, y) tuples.");
+            if (item is ChartSeries series)
+            {
+                if (unnamed.Count != 0)
+                    throw new InvalidOperationException($"{source} cannot mix tuples and ChartSeries.");
+                if (string.IsNullOrWhiteSpace(series.Name) || !names.Add(series.Name))
+                    throw new InvalidOperationException($"{source} requires unique non-empty series names. Got '{series.Name}'.");
 
-            xValues.Add(FormatChartValue(tuple[0], dataSourceType, attribute));
-            yValues.Add(FormatChartValue(tuple[1], dataSourceType, attribute));
+                var context = $"{source}, series '{series.Name}'";
+                var values = new List<string>();
+                if (series.Points is null)
+                    throw new InvalidOperationException($"{context} has null points.");
+                foreach (var point in series.Points)
+                    AddPoint(point, values, context);
+                if (values.Count == 0)
+                    throw new InvalidOperationException($"{context} has no points.");
+                if (values.Count != labels.Count)
+                    throw new InvalidOperationException($"{context} has {values.Count} points, expected {labels.Count}.");
+                plots.Add(new(series.Name, values));
+            }
+            else
+            {
+                if (plots.Count != 0)
+                    throw new InvalidOperationException($"{source} expected a ChartSeries at position {plots.Count + 1}.");
+                AddPoint(item, unnamed, source);
+            }
         }
+        if (unnamed.Count > 0)
+            plots.Add(new(null, unnamed));
+        if (plots.Count == 0)
+            throw new InvalidOperationException($"{source} has no points.");
 
-        return new(
-            series,
-            attribute.Title,
-            attribute.XAxis,
-            attribute.YAxis,
-            xValues,
-            yValues,
-            attribute.YAxisMinimum,
-            attribute.YAxisMaximum);
+        return new(plotType, attribute.Title, attribute.XAxis, attribute.YAxis, labels, plots,
+            attribute.YAxisMinimum, attribute.YAxisMaximum);
+
+        void AddPoint(object? point, List<string> values, string context)
+        {
+            var index = values.Count;
+            context += $", point {index + 1}";
+            if (point is not ITuple tuple || tuple.Length != 2)
+                throw new InvalidOperationException($"{context} must be an (x, y) tuple.");
+
+            var label = tuple[0] is string text
+                ? new ChartLabel(text, true)
+                : new ChartLabel(FormatChartValue(tuple[0], context + " X"), false);
+            if (plots.Count == 0)
+                labels.Add(label);
+            else if (index >= labels.Count)
+                throw new InvalidOperationException($"{context} exceeds the expected {labels.Count} points.");
+            else if (labels[index] != label)
+                throw new InvalidOperationException($"{context} expected X '{labels[index].Value}', got '{label.Value}'.");
+            values.Add(FormatChartValue(tuple[1], context + " Y"));
+        }
     }
 
-    private static string FormatChartValue(object? value, Type type, IChart attribute)
+    private static string FormatChartValue(object? value, string context)
     {
-        if (value is null || value is not IConvertible)
-            throw new InvalidOperationException(
-                $"Chart data member '{type.FullName}.{attribute.DataMember}' must contain numeric values.");
-
-        try
+        if (value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal)
         {
-            return Convert.ToDouble(value, CultureInfo.InvariantCulture)
-                .ToString("G", CultureInfo.InvariantCulture);
+            var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+            if (double.IsFinite(number))
+                return number.ToString("G", CultureInfo.InvariantCulture);
         }
-        catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException)
-        {
-            throw new InvalidOperationException(
-                $"Chart data member '{type.FullName}.{attribute.DataMember}' must contain numeric values.",
-                exception);
-        }
+        throw new InvalidOperationException($"{context} must be a finite number.");
     }
 
     private static LinkFragment CreateLink(Type owner, DocLinkAttribute attribute)

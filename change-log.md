@@ -1,4 +1,9 @@
-### 0.4.0: unreleased
+### 0.4.1: unreleased
+- Extended `DocBarChart` to accept string X labels and named `ChartSeries`. Multiple series use adjacent numbered bars and a Markdown legend to avoid overlapping values in Mermaid.
+- `Explain.These` now adds navigation below each page heading and at the bottom. Pass `navigation: false` to keep the previous output.
+- Extended `DocLineChart` to support string X-axis labels and multiple named lines via `ChartSeries`. Mermaid 11.17.0 and later display a legend for named lines.
+
+### 0.4.0
 - Added `DocLineChart` for Mermaid line charts with the same data sources and optional Y-axis bounds as `DocBarChart`.
 - **Breaking change** — Types in `QuickPulse.Explains.Monastery` and its subnamespaces are now internal. Use `Explain.This`, `Explain.OnlyThis`, or `Explain.These` to generate documentation.
 - Completed XML documentation for the public API and made missing documentation a build error.

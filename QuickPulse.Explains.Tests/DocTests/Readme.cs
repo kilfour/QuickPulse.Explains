@@ -22,6 +22,9 @@ Choose how to publish the pages in the assembly containing `T`.
 
 When publishing a folder, each page needs a unique output path. The root file `ToC.md` is reserved.
 
+Each page has navigation below its heading and at the bottom. ◀ and ▶ follow the table of contents order, and △ returns to `ToC.md`. Hover over a link to see its destination title. The first and last pages leave the unavailable arrow unlinked.
+To omit navigation while keeping the table of contents, use `Explain.These<T>(""docs"", navigation: false)`.
+
 **Upgrading to 0.4.0** — The `Monastery` namespaces are now internal. Use the three `Explain` methods above to generate documentation.
 ")]
 public class ReadMe;

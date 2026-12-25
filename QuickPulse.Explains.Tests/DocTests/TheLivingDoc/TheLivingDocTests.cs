@@ -115,13 +115,30 @@ Relative paths start in the directory containing the source file where you appli
     [Fact]
     [DocHeader("Line and bar charts")]
     [DocContent(@"Use `DocLineChart` to show a trend or `DocBarChart` to compare values.
-Both read numeric (x, y) pairs from a static field or property. Mermaid displays the x labels in the order supplied.
+Both read (x, y) pairs with numeric or string X labels from a static field or property. Mermaid displays the labels in the order supplied.
 Omit the last two arguments to scale the vertical axis automatically.
 
 Include this example with `[DocInclude(typeof(ResponseTimes), noHeader: true)]`.
 ")]
     [DocCodeFile("ResponseTimes.cs", "csharp", skipLines: 2)]
     [DocInclude(typeof(ResponseTimes), noHeader: true)]
+    [DocContent(@"To compare lines or bars, return a sequence of `ChartSeries` with distinct names.
+Each series takes `(string, double)` or `(double, double)` points with the same X values in the same order.
+Mermaid spaces labels equally, even for irregular times. All series share one Y scale.
+Use `typeof(Source)` before the member name to read from another type.
+
+Named lines use the native legend in Mermaid 11.17.0 or later. Older viewers may omit the legend.
+Where values coincide, the last line drawn covers earlier lines.
+")]
+    [DocCodeFile("EnergyProfiles.cs", "csharp", skipLines: 2)]
+    [DocInclude(typeof(EnergyProfiles), noHeader: true)]
+    [DocContent(@"
+The first bar chart shows which meter readings are available. The second compares three ways to calculate energy for each 15-minute interval. LeftHours needs the starting reading, RightHours needs the ending reading, and TrapezoidalHours needs both. Only the interval starting at 10:30 has both readings.
+
+Mermaid overlays separate bar plots. To keep equal values visible, `DocBarChart` puts multiple series side by side in one colour. Each label ends with the series number from the legend below the chart. For example, `10:30/2` means RightHours at 10:30. Keep labels short because each series needs its own slot.
+")]
+    [DocCodeFile("Availability.cs", "csharp", skipLines: 2)]
+    [DocInclude(typeof(Availability), noHeader: true)]
     public void Included_chart_reads_a_static_property_and_respects_axis_bounds()
     {
         var collector = Collect.ValuesOf<string>();
@@ -135,5 +152,22 @@ Include this example with `[DocInclude(typeof(ResponseTimes), noHeader: true)]`.
         Assert.Equal("    y-axis \"Milliseconds\" 0 --> 100", reader.NextLine());
         Assert.Equal("    line [80, 52, 64, 38, 25]", reader.NextLine());
         Assert.Equal("```", reader.NextLine());
+        Assert.Equal("    line [300, 600, 450]", reader.SkipToLineContaining("line [300"));
+        reader.SkipToLineContaining("Actual injection limit");
+        Assert.Equal("    x-axis \"UTC\" [\"10:00\", \"10:15\", \"10:30\"]", reader.NextLine());
+        Assert.Equal("    y-axis \"Flow (g/s)\"", reader.NextLine());
+        Assert.Equal("    line \"Flow limit\" [100, 110, 120]", reader.NextLine());
+        Assert.Equal("    line \"Gateway\" [100, 110, 0]", reader.NextLine());
+        Assert.Equal("    line \"Direct sampling\" [100, 0, 0]", reader.NextLine());
+        reader.SkipToLineContaining("title \"Reading availability\"");
+        Assert.Equal("    x-axis \"UTC\" [\"10:00\", \"10:15\", \"10:30\", \"10:45\"]", reader.NextLine());
+        Assert.Equal("    y-axis \"Available\" 0 --> 1", reader.NextLine());
+        Assert.Equal("    bar [1, 0, 1, 1]", reader.NextLine());
+        reader.SkipToLineContaining("title \"Interval availability\"");
+        Assert.Equal("    x-axis \"UTC\" [\"10:00/1\", \"10:00/2\", \"10:00/3\", \"10:15/1\", \"10:15/2\", \"10:15/3\", \"10:30/1\", \"10:30/2\", \"10:30/3\"]", reader.NextLine());
+        Assert.Equal("    y-axis \"Available\" 0 --> 1", reader.NextLine());
+        Assert.Equal("    bar [1, 0, 0, 0, 1, 0, 1, 1, 1]", reader.NextLine());
+        Assert.Equal("```", reader.NextLine());
+        Assert.Contains("**/1** LeftHours · **/2** RightHours · **/3** TrapezoidalHours", reader.SkipToLineContaining("**/1**"));
     }
 }

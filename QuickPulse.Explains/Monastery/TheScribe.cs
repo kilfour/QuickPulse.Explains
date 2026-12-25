@@ -18,7 +18,7 @@ internal static class TheScribe
             .SetArtery(GetArtery(filename))
             .Pulse(book);
 
-    public static void Publish(string path, Book book)
+    public static void Publish(string path, Book book, bool navigation)
     {
         const string contentsPath = "ToC.md";
         var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -33,15 +33,22 @@ internal static class TheScribe
                     $"Output path '{page.Path}' is shared by {owners[page.Path]} and {owner}.");
         }
 
-        foreach (var page in book.Pages)
+        var contents = new Chronicle("Contents", contentsPath);
+        var pages = book.Pages.ToArray();
+        var entries = pages.Select(page => new Chronicle(page.Explanation.HeaderText, page.Path)).ToArray();
+        for (var i = 0; i < pages.Length; i++)
         {
+            var page = pages[i];
+            var links = navigation
+                ? new Navigation(entries.ElementAtOrDefault(i - 1), contents, entries.ElementAtOrDefault(i + 1))
+                : null;
             var artery = GetArtery(Path.Combine(path, page.Path));
             Signal.From<SinglePage>(Scriptorium.SinglePage)
                 .SetArtery(artery)
-                .Pulse(new SinglePage(page, book.Inclusions, book.Examples));
+                .Pulse(new SinglePage(page, links, book.Inclusions, book.Examples));
         }
         Signal.From<Chronicle>(Scriptorium.TableOfContent)
             .SetArtery(GetArtery(Path.Combine(path, contentsPath)))
-            .Pulse(book.Pages.Select(a => new Chronicle(a.Explanation.HeaderText, a.Path)));
+            .Pulse(entries);
     }
 }

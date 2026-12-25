@@ -51,15 +51,54 @@ internal static class Scriptorium
         return new string('`', Math.Max(3, longestRun + 1));
     }
 
-    private static Flow<Flow> Chart(ChartFragment fragment) =>
+    private static Flow<Flow> Chart(ChartFragment fragment)
+    {
+        if (fragment.PlotType != "bar" || fragment.Plots.Count == 1)
+            return MermaidChart(fragment);
+
+        // Mermaid overlays bar plots. Give each (category, series) its own slot instead.
+        var labels = new List<ChartLabel>();
+        var values = new List<string>();
+        for (var x = 0; x < fragment.XValues.Count; x++)
+        {
+            for (var i = 0; i < fragment.Plots.Count; i++)
+            {
+                labels.Add(new($"{fragment.XValues[x].Value}/{FormatNumber(i + 1)}", true));
+                values.Add(fragment.Plots[i].Values[x]);
+            }
+        }
+        var bars = fragment with { XValues = labels, Plots = [new(null, values)] };
+        var legend = fragment.Plots.Select((plot, i) =>
+            $"**/{FormatNumber(i + 1)}** {EscapeLegendName(plot.Name!)}");
+        return from chart in MermaidChart(bars)
+               from before in Pulse.Trace("")
+               from key in Pulse.Trace(string.Join(" · ", legend))
+               from after in Pulse.Trace("")
+               select Flow.Continue;
+    }
+
+    private static string EscapeLegendName(string name) =>
+        string.Concat(name.ReplaceLineEndings(" ").Select(c =>
+            char.IsAsciiLetterOrDigit(c) || !char.IsAscii(c) || c == ' ' ? c.ToString() : $"\\{c}"));
+
+    private static Flow<Flow> MermaidChart(ChartFragment fragment) =>
         from start in Pulse.Trace("```mermaid")
         from chart in Pulse.Trace("xychart-beta")
         from title in Pulse.Trace($"    title \"{EscapeMermaidLabel(fragment.Title)}\"")
-        from xAxis in Pulse.Trace($"    x-axis \"{EscapeMermaidLabel(fragment.XAxis)}\" [{string.Join(", ", fragment.XValues)}]")
+        from xAxis in Pulse.Trace($"    x-axis \"{EscapeMermaidLabel(fragment.XAxis)}\" [{string.Join(", ", fragment.XValues.Select(ChartLabelText))}]")
         from yAxis in Pulse.Trace(YAxis(fragment))
-        from series in Pulse.Trace($"    {fragment.Series} [{string.Join(", ", fragment.YValues)}]")
+        from plots in Pulse.ToFlow((ChartPlot plot) => Plot(fragment.PlotType, plot), fragment.Plots)
         from end in Pulse.Trace("```")
         select Flow.Continue;
+
+    private static string ChartLabelText(ChartLabel label) =>
+        label.IsText ? $"\"{EscapeMermaidLabel(label.Value)}\"" : label.Value;
+
+    private static Flow<Flow> Plot(string type, ChartPlot plot)
+    {
+        var name = plot.Name is null ? "" : $" \"{EscapeMermaidLabel(plot.Name)}\"";
+        return Pulse.Trace($"    {type}{name} [{string.Join(", ", plot.Values)}]");
+    }
 
     private static string YAxis(ChartFragment fragment) =>
         fragment.YAxisMinimum is double minimum && fragment.YAxisMaximum is double maximum
@@ -185,8 +224,30 @@ internal static class Scriptorium
     public static Flow<Flow> SinglePage(SinglePage pageAndReference) =>
         from links in Pulse.Prime(() => new LinkContext(pageAndReference.Page))
         from initialize in Pulse.ToFlow(LoadReference, pageAndReference)
-        from _ in Pulse.Scoped<int>(a => 1, Pulse.ToFlow(Explanation, pageAndReference.Page.Explanation))
+        let explanation = pageAndReference.Page.Explanation
+        let navigation = NavigationTable(pageAndReference)
+        from heading in MarkDownHeader(explanation.HeaderText)
+        from top in Pulse.TraceIf(navigation != null, () => navigation!)
+        from body in Fragments(explanation.Fragments)
+        from bottom in Pulse.TraceIf(navigation != null, () => navigation!)
         select Flow.Continue;
+
+    private static string? NavigationTable(SinglePage page)
+    {
+        if (page.Navigation is not { } links) return null;
+        var directory = Path.GetDirectoryName(page.Page.Path);
+        string Link(string symbol, Chronicle? entry)
+        {
+            if (entry is null) return symbol;
+            var path = string.IsNullOrEmpty(directory) ? entry.Path
+                : Path.GetRelativePath(directory, entry.Path).Replace('\\', '/');
+            var title = EscapeMarkdownTableCell(entry.Text.ReplaceLineEndings(" "))
+                .Replace("&", "&amp;").Replace("\"", "&quot;");
+            return $"[{symbol}]({path} \"{title}\")";
+        }
+
+        return $"\n|{Link("◀", links.Previous)}|{Link("△", links.Contents)}|{Link("▶", links.Next)}|\n|---|---|---|\n";
+    }
 
     public static Flow<Flow> TableOfContent(Chronicle chronicle) =>
         from _ in Pulse.NoOp()

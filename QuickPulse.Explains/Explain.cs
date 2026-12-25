@@ -45,6 +45,7 @@ public static class Explain
     /// <summary>
     /// Generates documentation starting at the specified type and scans its namespace and descendant namespaces
     /// for other [DocFile] classes to include, publishing each as a separate file within the target folder.
+    /// By default, each page has navigation above and below its content in table of contents order.
     /// </summary>
     /// <typeparam name="T">Type whose assembly and namespace define the documentation scope.</typeparam>
     /// <param name="path">Output folder for the pages and <c>ToC.md</c>.</param>
@@ -53,10 +54,15 @@ public static class Explain
     /// <exception cref="Exceptions.DocCodeFileNotFoundException">A referenced code file is missing.</exception>
     /// <exception cref="Exceptions.DocRawFileNotFoundException">A referenced Markdown file is missing.</exception>
     /// <exception cref="Exceptions.EmptyStringUsedInCodeReplaceAttributeException">A replacement has an empty search string.</exception>
-    public static void These<T>(string path)
+    public static void These<T>(string path) => These<T>(path, navigation: true);
+
+    /// <inheritdoc cref="These{T}(string)"/>
+    /// <param name="path">Output folder for the pages and <c>ToC.md</c>.</param>
+    /// <param name="navigation">Show previous, contents and next links below each page heading and at the bottom.</param>
+    public static void These<T>(string path, bool navigation)
     {
         if (string.IsNullOrWhiteSpace(path)) ComputerSays.No($"Path: '{path}' is not valid.");
         var book = TheArchivist.Compose<T>();
-        TheScribe.Publish(path, book);
+        TheScribe.Publish(path, book, navigation);
     }
 }

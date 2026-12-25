@@ -4,8 +4,8 @@ namespace QuickPulse.Explains;
 
 /// <summary>
 /// Adds a Mermaid XY bar chart to the generated documentation.
-/// The chart data is read from a static field or property containing numeric (x, y) tuples.
-/// The Y-axis range is omitted unless supplied explicitly.
+/// The chart data is read from a static field or property containing numeric or string-labelled points, or named ChartSeries.
+/// Named series appear side by side in enumeration order. The Y-axis range is omitted unless supplied explicitly.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = true)]
 public class DocBarChartAttribute(

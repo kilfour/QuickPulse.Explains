@@ -43,6 +43,48 @@ namespace QuickPulse.Explains.Tests.Publishing
         }
 
         [Fact]
+        public void Navigation_follows_contents_order_above_and_below_each_page()
+        {
+            var first = Collect.ValuesOf<string>();
+            var middle = Collect.ValuesOf<string>();
+            var last = Collect.ValuesOf<string>();
+            var contents = Collect.ValuesOf<string>();
+            TheScribe.GetArtery = path => Path.GetFileName(path) switch
+            {
+                "Root.md" => first,
+                "Another.md" => middle,
+                "Target.md" => last,
+                _ => contents
+            };
+            Explain.These<Links.Root>("ignored");
+            Assert.Equal(new[] { "- [Root](Root.md)", "  - [Another](Other/Another.md)",
+                "    - [Target](Shared/Rows/Target.md)" }, contents.Values);
+            Check(first.Values, "Root", """|◀|[△](ToC.md "Contents")|[▶](Other/Another.md "Another")|""");
+            Check(middle.Values, "Another", """|[◀](../Root.md "Root")|[△](../ToC.md "Contents")|[▶](../Shared/Rows/Target.md "Target")|""");
+            Check(last.Values, "Target", """|[◀](../../Other/Another.md "Another")|[△](../../ToC.md "Contents")|▶|""");
+
+            static void Check(IEnumerable<string> output, string title, string row)
+            {
+                var lines = output.ToArray();
+                Assert.Equal("# " + title, lines[0]);
+                var table = "\n" + row + "\n|---|---|---|\n";
+                Assert.Equal(table, lines[1]);
+                Assert.Equal(table, lines[^1]);
+                Assert.Equal(2, lines.Count(line => line.Contains("△")));
+            }
+        }
+
+        [Fact]
+        public void Navigation_can_be_disabled_without_losing_the_contents()
+        {
+            var output = Collect.ValuesOf<string>();
+            TheScribe.GetArtery = _ => output;
+            Explain.These<Links.Root>("ignored", navigation: false);
+            Assert.DoesNotContain(output.Values, line => line.Contains("△"));
+            Assert.Contains("- [Root](Root.md)", output.Values);
+        }
+
+        [Fact]
         public void Duplicate_pages_identify_both_types_before_opening_any_output()
         {
             var message = Collision<Duplicates.First.Intro>();

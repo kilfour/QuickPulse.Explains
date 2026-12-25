@@ -17,6 +17,9 @@ Choose how to publish the pages in the assembly containing `T`.
 
 When publishing a folder, each page needs a unique output path. The root file `ToC.md` is reserved.
 
+Each page has navigation below its heading and at the bottom. ◀ and ▶ follow the table of contents order, and △ returns to `ToC.md`. Hover over a link to see its destination title. The first and last pages leave the unavailable arrow unlinked.
+To omit navigation while keeping the table of contents, use `Explain.These<T>("docs", navigation: false)`.
+
 **Upgrading to 0.4.0** — The `Monastery` namespaces are now internal. Use the three `Explain` methods above to generate documentation.
   
 ## A Simple File
@@ -207,7 +210,7 @@ Relative paths start in the directory containing the source file where you appli
   
 ### Line and bar charts
 Use `DocLineChart` to show a trend or `DocBarChart` to compare values.
-Both read numeric (x, y) pairs from a static field or property. Mermaid displays the x labels in the order supplied.
+Both read (x, y) pairs with numeric or string X labels from a static field or property. Mermaid displays the labels in the order supplied.
 Omit the last two arguments to scale the vertical axis automatically.
 
 Include this example with `[DocInclude(typeof(ResponseTimes), noHeader: true)]`.
@@ -227,6 +230,84 @@ xychart-beta
     y-axis "Milliseconds" 0 --> 100
     line [80, 52, 64, 38, 25]
 ```
+To compare lines or bars, return a sequence of `ChartSeries` with distinct names.
+Each series takes `(string, double)` or `(double, double)` points with the same X values in the same order.
+Mermaid spaces labels equally, even for irregular times. All series share one Y scale.
+Use `typeof(Source)` before the member name to read from another type.
+
+Named lines use the native legend in Mermaid 11.17.0 or later. Older viewers may omit the legend.
+Where values coincide, the last line drawn covers earlier lines.
+  
+```csharp
+[DocLineChart(nameof(Readings), "Power output", "UTC", "kW")]
+[DocLineChart(nameof(InjectionLimits), "Actual injection limit", "UTC", "Flow (g/s)")]
+public class EnergyProfiles
+{
+    private static (string Time, double Value)[] Readings =>
+        [("10:00", 300), ("10:15", 600), ("10:30", 450)];
+
+    private static ChartSeries[] InjectionLimits =>
+    [
+        new("Flow limit", [("10:00", 100), ("10:15", 110), ("10:30", 120)]),
+        new("Gateway", [("10:00", 100), ("10:15", 110), ("10:30", 0)]),
+        new("Direct sampling", [("10:00", 100), ("10:15", 0), ("10:30", 0)])
+    ];
+}
+```
+```mermaid
+xychart-beta
+    title "Power output"
+    x-axis "UTC" ["10:00", "10:15", "10:30"]
+    y-axis "kW"
+    line [300, 600, 450]
+```
+```mermaid
+xychart-beta
+    title "Actual injection limit"
+    x-axis "UTC" ["10:00", "10:15", "10:30"]
+    y-axis "Flow (g/s)"
+    line "Flow limit" [100, 110, 120]
+    line "Gateway" [100, 110, 0]
+    line "Direct sampling" [100, 0, 0]
+```
+
+The first bar chart shows which meter readings are available. The second compares three ways to calculate energy for each 15-minute interval. LeftHours needs the starting reading, RightHours needs the ending reading, and TrapezoidalHours needs both. Only the interval starting at 10:30 has both readings.
+
+Mermaid overlays separate bar plots. To keep equal values visible, `DocBarChart` puts multiple series side by side in one colour. Each label ends with the series number from the legend below the chart. For example, `10:30/2` means RightHours at 10:30. Keep labels short because each series needs its own slot.
+  
+```csharp
+[DocBarChart(nameof(ReadingAvailability), "Reading availability", "UTC", "Available", 0, 1)]
+[DocBarChart(nameof(IntervalAvailability), "Interval availability", "UTC", "Available", 0, 1)]
+public class Availability
+{
+    private static (string Time, double Available)[] ReadingAvailability =>
+        [("10:00", 1), ("10:15", 0), ("10:30", 1), ("10:45", 1)];
+
+    private static ChartSeries[] IntervalAvailability =>
+    [
+        new("LeftHours", [("10:00", 1), ("10:15", 0), ("10:30", 1)]),
+        new("RightHours", [("10:00", 0), ("10:15", 1), ("10:30", 1)]),
+        new("TrapezoidalHours", [("10:00", 0), ("10:15", 0), ("10:30", 1)])
+    ];
+}
+```
+```mermaid
+xychart-beta
+    title "Reading availability"
+    x-axis "UTC" ["10:00", "10:15", "10:30", "10:45"]
+    y-axis "Available" 0 --> 1
+    bar [1, 0, 1, 1]
+```
+```mermaid
+xychart-beta
+    title "Interval availability"
+    x-axis "UTC" ["10:00/1", "10:00/2", "10:00/3", "10:15/1", "10:15/2", "10:15/3", "10:30/1", "10:30/2", "10:30/3"]
+    y-axis "Available" 0 --> 1
+    bar [1, 0, 0, 0, 1, 0, 1, 1, 1]
+```
+
+**/1** LeftHours · **/2** RightHours · **/3** TrapezoidalHours
+
 ## Talking About The Tools
 As I use aforementioned method off documenting stuff in all of my test projects, I will most likely end up putting
 all of the various tools which are duplicated across multiple projects right now inside of this little box over here.  

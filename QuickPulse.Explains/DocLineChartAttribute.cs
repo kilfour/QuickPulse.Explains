@@ -4,7 +4,7 @@ namespace QuickPulse.Explains;
 
 /// <summary>
 /// Adds a Mermaid XY line chart to the generated documentation.
-/// The chart data is read from a static field or property containing numeric (x, y) tuples.
+/// The chart data is read from a static field or property containing numeric or string-labelled points, or named ChartSeries.
 /// Points are connected in enumeration order. The Y-axis range is omitted unless supplied explicitly.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = true)]
@@ -57,7 +57,7 @@ public class DocLineChartAttribute(
 
     /// <summary>Type declaring the data member, or null to use the documentation type.</summary>
     public Type? DataSourceType { get; }
-    /// <summary>Name of the static field or property supplying numeric (x, y) pairs.</summary>
+    /// <summary>Name of the static field or property supplying points or named lines.</summary>
     public string DataMember { get; } = dataMember;
     /// <summary>Chart title.</summary>
     public string Title { get; } = title;
