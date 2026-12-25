@@ -30,6 +30,20 @@ internal static class Scriptorium
         from _ in Pulse.Trace($"{headingMarker} {fragment.Header}")
         select Flow.Continue;
 
+    private static Flow<Flow> Details(DetailsFragment fragment) =>
+        from before in Pulse.Trace("")
+        from tag in Pulse.Trace(fragment.Open ? "<details open>" : "<details>")
+        let summary = System.Net.WebUtility.HtmlEncode(fragment.Summary.ReplaceLineEndings(" "))
+        from label in Pulse.Trace($"<summary>{summary}</summary>")
+        from after in Pulse.Trace("")
+        select Flow.Continue;
+
+    private static Flow<Flow> EndDetails() =>
+        from before in Pulse.Trace("")
+        from tag in Pulse.Trace("</details>")
+        from after in Pulse.Trace("")
+        select Flow.Continue;
+
     private static Flow<Flow> Content(ContentFragment fragment) =>
         Pulse.Trace($"{fragment.Content}  ");
 
@@ -202,6 +216,8 @@ internal static class Scriptorium
         from _ in fragment switch
         {
             HeaderFragment a => Pulse.ToFlow(b => Pulse.ToFlow(Header, b), a),
+            DetailsFragment a => Details(a),
+            EndDetailsFragment => EndDetails(),
             ContentFragment a => Pulse.ToFlow(Content, a),
             CodeFragment a => Pulse.ToFlow(Code, a),
             ChartFragment a => Pulse.ToFlow(Chart, a),

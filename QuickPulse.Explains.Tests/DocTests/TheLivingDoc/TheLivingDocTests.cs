@@ -189,4 +189,49 @@ Mermaid overlays separate bar plots. To keep equal values visible, `DocBarChart`
         Assert.Equal("```", reader.NextLine());
         Assert.Contains("**/1** LeftHours · **/2** RightHours · **/3** TrapezoidalHours", reader.SkipToLineContaining("**/1**"));
     }
+
+    [DocHeader("Collapsible sections")]
+    [DocContent(@"Put `[DocDetails(""Validation"")]` before the first example. The section continues across methods until another `DocDetails`, a heading at the same or higher level, or the end of the chapter. Included types close their own sections.
+Use the same level offset as `DocHeader`. For example, `[DocDetails(""Validation"", level: 1)]` keeps headings at level 2 inside. A new details section always replaces the previous one.
+
+The next two tests share one summary. Expand it to see both checks.")]
+    [Fact]
+    [DocDetails("Validation")]
+    [DocContent("A negative retry count is invalid.")]
+    [DocExample(typeof(TheLivingDocTests), nameof(NegativeRetries))]
+    [CodeExample]
+    public void NegativeRetries()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Delay(-1));
+    }
+
+    [Fact]
+    [DocContent("Zero retries require no delay.")]
+    [DocExample(typeof(TheLivingDocTests), nameof(NoRetries))]
+    [CodeExample]
+    public void NoRetries()
+    {
+        Assert.Equal(TimeSpan.Zero, Delay(0));
+    }
+
+    [CodeExample]
+    private static TimeSpan Delay(int retries)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(retries);
+        return TimeSpan.FromSeconds(retries * 2);
+    }
+
+    [Fact]
+    [DocDetails("Implementation details", Open = true)]
+    [DocExample(typeof(TheLivingDocTests), nameof(Delay))]
+    [DocEndDetails]
+    [DocContent(@"The implementation starts expanded with `[DocDetails(""Implementation details"", Open = true)]`. An explicit `[DocEndDetails]` puts this paragraph outside it without a new heading.
+
+The next section includes a table and a Mermaid chart. Use a Markdown viewer that supports HTML details and pipe tables. Viewers without Mermaid support show the chart source. Some viewers may have trouble sizing diagrams while hidden.")]
+    [DocDetails("Response time samples and chart")]
+    [DocInclude(typeof(ResponseTimes), noHeader: true)]
+    public void RetryDelay()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(4), Delay(2));
+    }
 }

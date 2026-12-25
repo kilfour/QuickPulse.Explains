@@ -27,6 +27,8 @@ internal sealed class StripAllAttributesRewriter : CSharpSyntaxRewriter
         "DocCodeFile",
         "DocColumn",
         "DocContent",
+        "DocDetails",
+        "DocEndDetails",
         "DocExample",
         "DocFile",
         "DocFileHeader",

@@ -359,6 +359,74 @@ xychart-beta
 
 **/1** LeftHours · **/2** RightHours · **/3** TrapezoidalHours
 
+### Collapsible sections
+Put `[DocDetails("Validation")]` before the first example. The section continues across methods until another `DocDetails`, a heading at the same or higher level, or the end of the chapter. Included types close their own sections.
+Use the same level offset as `DocHeader`. For example, `[DocDetails("Validation", level: 1)]` keeps headings at level 2 inside. A new details section always replaces the previous one.
+
+The next two tests share one summary. Expand it to see both checks.  
+
+<details>
+<summary>Validation</summary>
+
+A negative retry count is invalid.  
+```csharp
+[Fact]
+public void NegativeRetries()
+{
+    Assert.Throws<ArgumentOutOfRangeException>(() => Delay(-1));
+}
+```
+Zero retries require no delay.  
+```csharp
+[Fact]
+public void NoRetries()
+{
+    Assert.Equal(TimeSpan.Zero, Delay(0));
+}
+```
+
+</details>
+
+
+<details open>
+<summary>Implementation details</summary>
+
+```csharp
+private static TimeSpan Delay(int retries)
+{
+    ArgumentOutOfRangeException.ThrowIfNegative(retries);
+    return TimeSpan.FromSeconds(retries * 2);
+}
+```
+
+</details>
+
+The implementation starts expanded with `[DocDetails("Implementation details", Open = true)]`. An explicit `[DocEndDetails]` puts this paragraph outside it without a new heading.
+
+The next section includes a table and a Mermaid chart. Use a Markdown viewer that supports HTML details and pipe tables. Viewers without Mermaid support show the chart source. Some viewers may have trouble sizing diagrams while hidden.  
+
+<details>
+<summary>Response time samples and chart</summary>
+
+
+| Minute | Milliseconds |
+|---:|---:|
+| 1 | 80 |
+| 2 | 52 |
+| 3 | 64 |
+| 4 | 38 |
+| 5 | 25 |
+
+```mermaid
+xychart-beta
+    title "Response time"
+    x-axis "Minute" [1, 2, 3, 4, 5]
+    y-axis "Milliseconds" 0 --> 100
+    line [80, 52, 64, 38, 25]
+```
+
+</details>
+
 ## Talking About The Tools
 As I use aforementioned method off documenting stuff in all of my test projects, I will most likely end up putting
 all of the various tools which are duplicated across multiple projects right now inside of this little box over here.  

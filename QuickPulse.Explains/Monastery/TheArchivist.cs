@@ -241,12 +241,45 @@ internal static class TheArchivist
         var fragments = TheReflectionist.GetDocFragmentAttributes(type).ToList();
         var nonLinks = fragments.Where(a => a is not DocLinkAttribute);
         var links = fragments.Where(a => a is DocLinkAttribute);
-        return new(GetHeaderText(type), [.. nonLinks.Concat(links).Select(a => ToFragment(a, root, type))]);
+        var body = CloseDetails(nonLinks.Select(a => ToFragment(a, root, type)), type);
+        return new(GetHeaderText(type), [.. body, .. links.Select(a => ToFragment(a, root, type))]);
+    }
+
+    private static IEnumerable<Fragment> CloseDetails(IEnumerable<Fragment> fragments, Type owner)
+    {
+        DetailsFragment? current = null;
+        foreach (var fragment in fragments)
+        {
+            if (current != null && (fragment is DetailsFragment ||
+                fragment is HeaderFragment heading && heading.Level <= current.Level))
+            {
+                yield return new EndDetailsFragment();
+                current = null;
+            }
+
+            if (fragment is DetailsFragment details)
+            {
+                if (string.IsNullOrWhiteSpace(details.Summary))
+                    throw new InvalidOperationException($"DocDetails on '{owner.FullName}' requires a non-empty summary.");
+                current = details;
+            }
+            else if (fragment is EndDetailsFragment)
+            {
+                if (current == null)
+                    throw new InvalidOperationException($"DocEndDetails on '{owner.FullName}' has no open DocDetails section.");
+                current = null;
+            }
+            yield return fragment;
+        }
+        if (current != null)
+            yield return new EndDetailsFragment();
     }
 
     public static Fragment ToFragment(DocFragmentAttribute attr, Type root, Type type) => attr switch
     {
         DocHeaderAttribute a => new HeaderFragment(a.Header, a.Level),
+        DocDetailsAttribute a => new DetailsFragment(a.Summary, a.Level, a.Open),
+        DocEndDetailsAttribute => new EndDetailsFragment(),
         DocContentAttribute a => new ContentFragment(a.Content),
         DocCodeAttribute a => new CodeFragment(a.Code, a.Language),
         DocBarChartAttribute a => ChartFrom(type, a, "bar"),
