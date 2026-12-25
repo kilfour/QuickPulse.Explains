@@ -164,6 +164,17 @@ internal static class Scriptorium
         select Flow.Continue;
 
 
+    private static Flow<Flow> DataRow(string[] cells) =>
+        Pulse.Trace($"| {string.Join(" | ", cells.Select(EscapeMarkdownTableCell))} |");
+
+    private static Flow<Flow> DataTable(DataTableFragment table) =>
+        from before in Pulse.Trace("")
+        from headers in DataRow(table.Headers)
+        from divider in Pulse.Trace($"|{string.Join("|", table.Numeric.Select(n => n ? "---:" : "---"))}|")
+        from rows in Pulse.ToFlow(DataRow, table.Rows)
+        from after in Pulse.Trace("")
+        select Flow.Continue;
+
     private static Flow<Flow> TableRow(IEnumerable<string> row) =>
         Pulse.Trace($"| {string.Join("| ", row.Select(EscapeMarkdownTableCell))} |");
 
@@ -197,6 +208,7 @@ internal static class Scriptorium
             CodeExampleFragment a => Pulse.ToFlow(CodeExample, a),
             InclusionFragment a => Pulse.ToFlow(Include, a),
             LinkFragment a => Pulse.ToFlow(Link, a),
+            DataTableFragment a => Pulse.ToFlow(DataTable, a),
             TableFragment a => Pulse.ToFlow(Table, a),
             _ => Pulse.NoOp()
         }
@@ -256,4 +268,3 @@ internal static class Scriptorium
         from trace in Pulse.Trace($"{indent}- [{chronicle.Text}]({chronicle.Path})")
         select Flow.Continue;
 }
-

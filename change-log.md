@@ -1,4 +1,7 @@
-### 0.4.1: unreleased
+### 0.4.2: unreleased
+- Extended `DocTable` to generate Markdown tables from static fields or properties on the current type or another type. It infers headers from property names and named tuples, right-aligns numeric columns and supports custom headers and `NullValue`.
+
+### 0.4.1
 - Extended `DocBarChart` to accept string X labels and named `ChartSeries`. Multiple series use adjacent numbered bars and a Markdown legend to avoid overlapping values in Mermaid.
 - `Explain.These` now adds navigation below each page heading and at the bottom. Pass `navigation: false` to keep the previous output.
 - Extended `DocLineChart` to support string X-axis labels and multiple named lines via `ChartSeries`. Mermaid 11.17.0 and later display a legend for named lines.

@@ -256,23 +256,46 @@ internal static class TheArchivist
         DocCodeFileAttribute a => new CodeFragment(TheCartographer.GetFileContents(a.Path, a.Filename, a.SkipLines, a.NumberOfLines), a.Language),
         DocRawFileAttribute a => new ContentFragment(TheCartographer.GetRawFileContents(a.Path, a.Filename)),
         DocLinkAttribute a => CreateLink(type, a),
-        DocTableAttribute a => new TableFragment(a.Columns, GetColumns(type, a)),
+        DocTableAttribute a => TableFrom(type, a),
         _ => throw new NotSupportedException(attr.GetType().Name)
     };
+
+    private static MemberInfo? DataMember(Type type, string name)
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        return type.GetField(name, flags) as MemberInfo ?? type.GetProperty(name, flags);
+    }
+
+    private static object? ReadData(MemberInfo member) => member switch
+    {
+        FieldInfo field => field.GetValue(null),
+        PropertyInfo { CanRead: true } property => property.GetValue(null),
+        _ => throw new InvalidOperationException($"Static data member '{member.Name}' must be readable.")
+    };
+
+    private static Fragment TableFrom(Type type, DocTableAttribute attribute)
+    {
+        var owner = attribute.DataSourceType ?? type;
+        if (DataMember(owner, attribute.DataMember) is { } member)
+            return TableData.Read(member, ReadData(member), attribute);
+
+        if (attribute.DataSourceType == null && attribute.Columns.Length > 0)
+        {
+            var rows = GetColumns(type, attribute);
+            if (rows.Length > 0)
+                return new TableFragment(attribute.Columns, rows);
+        }
+        throw new InvalidOperationException(
+            $"Static table data member '{attribute.DataMember}' was not found on '{owner.FullName}'.");
+    }
 
     private static ChartFragment ChartFrom(Type type, IChart attribute, string plotType)
     {
         var dataSourceType = attribute.DataSourceType ?? type;
-        const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        var member = dataSourceType.GetField(attribute.DataMember, flags) as MemberInfo
-            ?? dataSourceType.GetProperty(attribute.DataMember, flags);
-        var data = member switch
-        {
-            FieldInfo field => field.GetValue(null),
-            PropertyInfo property => property.GetValue(null),
-            _ => throw new InvalidOperationException(
-                $"Static chart data member '{attribute.DataMember}' was not found on '{dataSourceType.FullName}'.")
-        };
+        var member = DataMember(dataSourceType, attribute.DataMember)
+            ?? throw new InvalidOperationException(
+                $"Static chart data member '{attribute.DataMember}' was not found on '{dataSourceType.FullName}'.");
+        var data = ReadData(member);
 
         var source = $"Chart data member '{dataSourceType.FullName}.{attribute.DataMember}'";
         if (data is not IEnumerable items || data is string)

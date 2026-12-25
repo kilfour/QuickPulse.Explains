@@ -113,12 +113,31 @@ Relative paths start in the directory containing the source file where you appli
     }
 
     [Fact]
+    [DocHeader("Tables from executable data")]
+    [DocContent(@"Use `[DocTable(nameof(Results))]` on a class or method to display rows from a static field or property.
+The first table calculates Fahrenheit and the freezing flag for each available reading. The second keeps the missing reading, labels the units and displays a dash for null.
+")]
+    [DocCodeFile("Temperatures.cs", "csharp", skipLines: 2)]
+    [DocInclude(typeof(Temperatures), noHeader: true)]
+    [DocContent(@"Public readable properties supply the columns of anonymous objects, records and classes. Named tuples keep their names when the field or property declares them. Unnamed tuples and arrays use `Column 1`, `Column 2` and so on.
+Pass one heading per column to override the defaults. For another type, use `[DocTable(typeof(Temperatures), nameof(Temperatures.Readings))]`.
+Rows must have the same type and width. For an empty sequence of arrays or objects without a declared schema, supply headings.")]
+    public void Tables_show_calculated_and_missing_readings()
+    {
+        var collector = Collect.ValuesOf<string>();
+        TheScribe.GetArtery = _ => collector;
+        Explain.OnlyThis<TheLivingDocTests>("ignored.md");
+        Assert.Contains("| 0 | 10:00 | -5 | 23 | true |", collector.Values);
+        Assert.Contains("| 10:45 | — |", collector.Values);
+    }
+
+    [Fact]
     [DocHeader("Line and bar charts")]
     [DocContent(@"Use `DocLineChart` to show a trend or `DocBarChart` to compare values.
 Both read (x, y) pairs with numeric or string X labels from a static field or property. Mermaid displays the labels in the order supplied.
 Omit the last two arguments to scale the vertical axis automatically.
 
-Include this example with `[DocInclude(typeof(ResponseTimes), noHeader: true)]`.
+The table and line chart below both read the same response time samples. Include this example with `[DocInclude(typeof(ResponseTimes), noHeader: true)]`.
 ")]
     [DocCodeFile("ResponseTimes.cs", "csharp", skipLines: 2)]
     [DocInclude(typeof(ResponseTimes), noHeader: true)]

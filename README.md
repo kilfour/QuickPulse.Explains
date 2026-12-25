@@ -208,14 +208,56 @@ The formatter needs a public parameterless constructor. Formatters run before th
 Omit `numberOfLines` to include all remaining lines. Use `[DocRawFile("notes.md")]` to insert Markdown directly.
 Relative paths start in the directory containing the source file where you applied the attribute.
   
+### Tables from executable data
+Use `[DocTable(nameof(Results))]` on a class or method to display rows from a static field or property.
+The first table calculates Fahrenheit and the freezing flag for each available reading. The second keeps the missing reading, labels the units and displays a dash for null.
+  
+```csharp
+[DocTable(nameof(Results))]
+[DocTable(nameof(Readings), "Time (UTC)", "°C", NullValue = "—")]
+public class Temperatures
+{
+    internal static (string UTC, int? Celsius)[] Readings =>
+        [("10:00", -5), ("10:15", 0), ("10:30", 10), ("10:45", null)];
+
+    private static IEnumerable<object> Results =>
+        Readings.Where(r => r.Celsius.HasValue).Select((r, index) => new
+        {
+            Index = index,
+            r.UTC,
+            r.Celsius,
+            Fahrenheit = r.Celsius * 9m / 5 + 32,
+            BelowFreezing = r.Celsius < 0
+        });
+}
+```
+
+| Index | UTC | Celsius | Fahrenheit | Below Freezing |
+|---:|---|---:|---:|---|
+| 0 | 10:00 | -5 | 23 | true |
+| 1 | 10:15 | 0 | 32 | false |
+| 2 | 10:30 | 10 | 50 | false |
+
+
+| Time (UTC) | °C |
+|---|---:|
+| 10:00 | -5 |
+| 10:15 | 0 |
+| 10:30 | 10 |
+| 10:45 | — |
+
+Public readable properties supply the columns of anonymous objects, records and classes. Named tuples keep their names when the field or property declares them. Unnamed tuples and arrays use `Column 1`, `Column 2` and so on.
+Pass one heading per column to override the defaults. For another type, use `[DocTable(typeof(Temperatures), nameof(Temperatures.Readings))]`.
+Rows must have the same type and width. For an empty sequence of arrays or objects without a declared schema, supply headings.  
 ### Line and bar charts
 Use `DocLineChart` to show a trend or `DocBarChart` to compare values.
 Both read (x, y) pairs with numeric or string X labels from a static field or property. Mermaid displays the labels in the order supplied.
 Omit the last two arguments to scale the vertical axis automatically.
 
-Include this example with `[DocInclude(typeof(ResponseTimes), noHeader: true)]`.
+The table and line chart below both read the same response time samples. Include this example with `[DocInclude(typeof(ResponseTimes), noHeader: true)]`.
   
 ```csharp
+[DocTable(nameof(Samples))]
 [DocLineChart(nameof(Samples), "Response time", "Minute", "Milliseconds", 0, 100)]
 public class ResponseTimes
 {
@@ -223,6 +265,15 @@ public class ResponseTimes
         [(1, 80), (2, 52), (3, 64), (4, 38), (5, 25)];
 }
 ```
+
+| Minute | Milliseconds |
+|---:|---:|
+| 1 | 80 |
+| 2 | 52 |
+| 3 | 64 |
+| 4 | 38 |
+| 5 | 25 |
+
 ```mermaid
 xychart-beta
     title "Response time"

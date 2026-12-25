@@ -1,5 +1,6 @@
 namespace QuickPulse.Explains.Tests.DocTests.TheLivingDoc;
 
+[DocTable(nameof(Samples))]
 [DocLineChart(nameof(Samples), "Response time", "Minute", "Milliseconds", 0, 100)]
 public class ResponseTimes
 {

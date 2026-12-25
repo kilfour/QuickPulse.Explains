@@ -3,15 +3,27 @@ using QuickPulse.Explains.Abstractions;
 namespace QuickPulse.Explains;
 
 /// <summary>
-/// Adds a Markdown table containing documentation classes from a child namespace.
-/// Each matching <see cref="DocFileAttribute"/> class becomes a row whose cells are populated
-/// from its <see cref="DocColumnAttribute"/> declarations in the specified column order.
+/// Adds a Markdown table from a static enumerable member with optional column headings.
+/// If no member matches, the name selects a child namespace of linked documents.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = true)]
 public class DocTableAttribute(string namespaceName, params string[] columns) : DocFragmentAttribute
 {
-    /// <summary>Child namespace containing the row types.</summary>
+    /// <summary>Local member or child namespace.</summary>
     public string NamespaceName { get; } = namespaceName;
-    /// <summary>Column headings in display order. The first column links to each row’s document.</summary>
+    /// <summary>Column headings in display order. Namespace tables link the first column to each document.</summary>
     public string[] Columns { get; } = columns;
+
+    /// <summary>Reads rows from a static member of another type.</summary>
+    public DocTableAttribute(Type dataSourceType, string dataMember, params string[] columns)
+        : this(dataMember, columns) => DataSourceType = dataSourceType;
+
+    /// <summary>Declaring type, defaulting to the documentation type.</summary>
+    public Type? DataSourceType { get; }
+
+    /// <summary>Name of the field or property supplying rows.</summary>
+    public string DataMember => NamespaceName;
+
+    /// <summary>Text displayed for missing values.</summary>
+    public string NullValue { get; set; } = "null";
 }
