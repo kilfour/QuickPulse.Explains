@@ -1,4 +1,6 @@
-### 0.4.2: unreleased
+### 0.4.3: unreleased
+
+### 0.4.2
 - Extended `DocTable` to generate Markdown tables from static fields or properties on the current type or another type. It infers headers from property names and named tuples, right-aligns numeric columns and supports custom headers and `NullValue`.
 
 ### 0.4.1
