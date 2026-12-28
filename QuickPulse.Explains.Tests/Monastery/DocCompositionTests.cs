@@ -1,5 +1,4 @@
 using QuickPulse.Arteries;
-using QuickPulse.Explains.Abstractions;
 using QuickPulse.Explains.Monastery;
 using QuickPulse.Explains.Monastery.Fragments;
 
@@ -52,19 +51,48 @@ public class DocCompositionTests
         Assert.Equal(typeof(Middle), include.Type);
     }
 
-    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
-    private sealed class ParagraphsAttribute(string prefix) : Attribute, IDocAttribute
+    [Fact]
+    public void Expanded_page_metadata_reports_the_composite_and_result()
     {
-        public IEnumerable<DocFragmentAttribute> Expand() =>
+        var exception = Assert.Throws<InvalidOperationException>(TheArchivist.ComposeOnly<InvalidMetadataDocument>);
+        Assert.Contains("'InvalidBundleAttribute.Expand()' returned unsupported result 'DocFileAttribute'", exception.Message);
+        Assert.Contains("Return supported documentation fragments or code extraction and transformation attributes directly.", exception.Message);
+    }
+
+    [Fact]
+    public void Nested_composites_report_the_outer_and_inner_attributes()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(TheArchivist.ComposeOnly<NestedCompositeDocument>);
+        Assert.Contains("'InvalidBundleAttribute.Expand()' returned unsupported result 'ParagraphsAttribute'", exception.Message);
+    }
+
+    private sealed class InvalidBundleAttribute(bool nested = false) : Attribute, IExplainsAttribute
+    {
+        public IEnumerable<Attribute> Expand() =>
+            [new DocContentAttribute("before"), nested ? new ParagraphsAttribute("nested") : new DocFileAttribute()];
+    }
+
+    [DocFile]
+    [InvalidBundle]
+    private class InvalidMetadataDocument;
+
+    [DocFile]
+    [InvalidBundle(nested: true)]
+    private class NestedCompositeDocument;
+
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+    private sealed class ParagraphsAttribute(string prefix) : Attribute, IExplainsAttribute
+    {
+        public IEnumerable<Attribute> Expand() =>
             [new DocContentAttribute(prefix + " one"), new DocContentAttribute(prefix + " two")];
     }
 
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
-    private sealed class IncludeOnceAttribute(Type included) : Attribute, IDocAttribute
+    private sealed class IncludeOnceAttribute(Type included) : Attribute, IExplainsAttribute
     {
         public static readonly AsyncLocal<int> ExpansionCount = new();
         private bool expanded;
-        public IEnumerable<DocFragmentAttribute> Expand()
+        public IEnumerable<Attribute> Expand()
         {
             if (expanded) throw new InvalidOperationException("Expanded twice.");
             expanded = true;
@@ -73,9 +101,9 @@ public class DocCompositionTests
         }
     }
 
-    private sealed class ExamplesAttribute : Attribute, IDocAttribute
+    private sealed class ExamplesAttribute : Attribute, IExplainsAttribute
     {
-        public IEnumerable<DocFragmentAttribute> Expand() =>
+        public IEnumerable<Attribute> Expand() =>
             [new DocHeaderAttribute("Examples"), new DocExampleAttribute(typeof(Source), nameof(Source.Answer))];
     }
 

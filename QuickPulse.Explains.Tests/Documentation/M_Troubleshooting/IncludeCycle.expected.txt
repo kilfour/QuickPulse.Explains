@@ -1,0 +1,1 @@
+A documentation include cycle was found: QuickPulse.Explains.Tests.BookExamples.Failures.CyclicPage -> QuickPulse.Explains.Tests.BookExamples.Failures.SharedNotes -> QuickPulse.Explains.Tests.BookExamples.Failures.CyclicPage.

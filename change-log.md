@@ -1,5 +1,9 @@
-### 0.4.3: unreleased
-- Added `DocDetails` for collapsible sections that span methods. Sections close at the next heading of the same or higher level, another `DocDetails` or the end of the chapter. Use `DocEndDetails` to close early or `Open = true` to start expanded.
+### 1.0.0: unreleased
+- **Breaking change** — Custom attribute bundles now implement `IExplainsAttribute` and return `IEnumerable<Attribute>` from `Expand()`. This replaces `IDocAttribute` and `ICodeAttribute` for documentation fragments, code attributes, and bundles that combine them.
+- Expansion rejects unsupported results, including page metadata and nested composites. The error identifies the composite and the result it returned.
+
+### 0.4.3
+- Added `DocDetails` for collapsible sections that span methods. Sections close at the next heading of the same or higher level, another `DocDetails`, or the end of the chapter. Use `DocEndDetails` to close early or `Open = true` to start expanded.
 
 ### 0.4.2
 - Extended `DocTable` to generate Markdown tables from static fields or properties on the current type or another type. It infers headers from property names and named tuples, right-aligns numeric columns and supports custom headers and `NullValue`.

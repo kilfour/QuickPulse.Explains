@@ -26,8 +26,7 @@ internal static class TheReflectionist
     private static IEnumerable<DocFragmentAttribute> GetFragments(MemberInfo member) =>
         member.GetCustomAttributes(false).SelectMany(attribute => attribute switch
         {
-            IExplainsAttribute composite => composite.Expand().OfType<DocFragmentAttribute>(),
-            IDocAttribute composite => composite.Expand(),
+            IExplainsAttribute composite => Expand(composite).OfType<DocFragmentAttribute>(),
             DocFragmentAttribute fragment => new[] { fragment },
             _ => Enumerable.Empty<DocFragmentAttribute>()
         });
@@ -63,18 +62,40 @@ internal static class TheReflectionist
     private static CodeAttribute[] GetCodeAttributes(MemberInfo member)
     {
         var attributes = member.GetCustomAttributes(true);
-        var names = attributes.Where(attribute => attribute is ICodeAttribute or IExplainsAttribute)
+        var names = attributes.OfType<IExplainsAttribute>()
             .Select(attribute => attribute.GetType().Name).Distinct().ToArray();
         var expanded = attributes.SelectMany(attribute => attribute switch
         {
-            IExplainsAttribute composite => composite.Expand().OfType<CodeAttribute>(),
-            ICodeAttribute composite => composite.Expand(),
+            IExplainsAttribute composite => Expand(composite).OfType<CodeAttribute>(),
             CodeAttribute code => new[] { code },
             _ => Enumerable.Empty<CodeAttribute>()
         }).ToArray();
         foreach (var attribute in expanded)
             attribute.CompositionAttributeNames = names;
         return expanded;
+    }
+
+    private static IEnumerable<Attribute> Expand(IExplainsAttribute composite)
+    {
+        var name = composite.GetType().Name;
+        var attributes = composite.Expand()
+            ?? throw new InvalidOperationException($"'{name}.Expand()' returned a null sequence.");
+        foreach (var attribute in attributes)
+        {
+            if (attribute is IExplainsAttribute || attribute is not (
+                DocHeaderAttribute or DocDetailsAttribute or DocEndDetailsAttribute or DocContentAttribute
+                or DocCodeAttribute or DocBarChartAttribute or DocLineChartAttribute or DocIncludeAttribute
+                or DocExampleAttribute or DocCodeFileAttribute or DocRawFileAttribute or DocLinkAttribute
+                or DocTableAttribute or CodeExampleAttribute or CodeSnippetAttribute or CodeReplaceAttribute
+                or CodeFormatAttribute))
+            {
+                var result = attribute?.GetType().Name ?? "null";
+                throw new InvalidOperationException(
+                    $"'{name}.Expand()' returned unsupported result '{result}'. " +
+                    "Return supported documentation fragments or code extraction and transformation attributes directly.");
+            }
+            yield return attribute;
+        }
     }
 
     public static IEnumerable<(Type Type, IEnumerable<DocColumnAttribute> Columns)> GetColumns(Type type, DocTableAttribute attribute)

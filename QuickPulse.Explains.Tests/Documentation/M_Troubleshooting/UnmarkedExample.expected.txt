@@ -1,0 +1,6 @@
+-------------------------
+-- QuickPulse.Explains --
+-------------------------
+Code Example not found.
+Looking for: 'QuickPulse.Explains.Tests.BookExamples.Failures.ExampleSource.Delay'.
+-------------------------

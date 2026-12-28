@@ -1,0 +1,5 @@
+-------------------------
+-- QuickPulse.Explains --
+-------------------------
+Empty string used in CodeReplaceAttribute at 'QuickPulse.Explains.Tests.BookExamples.Failures.ExampleSource.Retry'.
+-------------------------

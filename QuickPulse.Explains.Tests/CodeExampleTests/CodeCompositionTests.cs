@@ -56,9 +56,34 @@ public class CodeCompositionTests
         Assert.Single(TheArchivist.ComposeOnly<SelectiveDocument>().Examples);
     }
 
-    private sealed class BrokenBundleAttribute : Attribute, ICodeAttribute
+    [Fact]
+    public void Unsupported_code_attributes_in_referenced_composites_are_reported()
     {
-        public IEnumerable<CodeAttribute> Expand() => throw new InvalidOperationException("Unused composite expanded.");
+        var exception = Assert.Throws<InvalidOperationException>(TheArchivist.ComposeOnly<InvalidCodeDocument>);
+        Assert.Contains("'InvalidCodeBundleAttribute.Expand()' returned unsupported result 'UnsupportedCodeAttribute'", exception.Message);
+    }
+
+    private sealed class UnsupportedCodeAttribute : CodeAttribute;
+
+    private sealed class InvalidCodeBundleAttribute : Attribute, IExplainsAttribute
+    {
+        public IEnumerable<Attribute> Expand() => [new UnsupportedCodeAttribute()];
+    }
+
+    [DocFile]
+    [DocExample(typeof(InvalidCodeSource), nameof(InvalidCodeSource.Example))]
+    private class InvalidCodeDocument;
+
+    private class InvalidCodeSource
+    {
+        [CodeExample]
+        [InvalidCodeBundle]
+        public static void Example() { }
+    }
+
+    private sealed class BrokenBundleAttribute : Attribute, IExplainsAttribute
+    {
+        public IEnumerable<Attribute> Expand() => throw new InvalidOperationException("Unused composite expanded.");
     }
 
     [DocFile]
@@ -83,10 +108,10 @@ public class CodeCompositionTests
 
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
     private sealed class ExampleBundleAttribute(
-        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) : Attribute, ICodeAttribute
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) : Attribute, IExplainsAttribute
     {
         public static readonly AsyncLocal<int> Expansions = new();
-        public IEnumerable<CodeAttribute> Expand()
+        public IEnumerable<Attribute> Expand()
         {
             Expansions.Value++;
             yield return new CodeExampleAttribute(file, line);
@@ -94,17 +119,17 @@ public class CodeCompositionTests
         }
     }
 
-    private sealed class CleanupAttribute : Attribute, ICodeAttribute
+    private sealed class CleanupAttribute : Attribute, IExplainsAttribute
     {
-        public IEnumerable<CodeAttribute> Expand() =>
+        public IEnumerable<Attribute> Expand() =>
             [new CodeReplaceAttribute("second", "third"), new CodeRemoveAttribute("REMOVE"),
                 new CodeFormatAttribute(typeof(FinishFormatter))];
     }
 
     private sealed class SnippetBundleAttribute(
-        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) : Attribute, ICodeAttribute
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) : Attribute, IExplainsAttribute
     {
-        public IEnumerable<CodeAttribute> Expand() => [new CodeSnippetAttribute(file, line)];
+        public IEnumerable<Attribute> Expand() => [new CodeSnippetAttribute(file, line)];
     }
 
     private sealed class CombinedExampleAttribute(

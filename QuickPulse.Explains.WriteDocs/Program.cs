@@ -1,4 +1,5 @@
 ﻿using QuickPulse.Explains;
-using QuickPulse.Explains.Tests.DocTests;
+using QuickPulse.Explains.Tests.Documentation;
 
-Explain.This<ReadMe>("README.md");
+Explain.This<Doc>("Docs/all-in-one.md");
+Explain.These<Doc>("Docs/");
