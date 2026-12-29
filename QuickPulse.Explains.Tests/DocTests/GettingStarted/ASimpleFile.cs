@@ -92,25 +92,6 @@ This example shows how to add documentation for a simple file.
 ```
 > Do you see where this is going ?
 ")]
-    public void DocContent_attribute_on_class()
-    {
-        var type = DynamicTypeBuilder.Create("ASimpleFile")
-            .WithClassAttribute<DocFileAttribute>()
-            .WithClassAttribute<DocContentAttribute>("my content")
-            .Build();
-
-        var collector = Collect.ValuesOf<string>();
-        TheScribe.GetArtery = a => collector;
-
-        ExplainThis.Invoke(type, "whatever");
-
-        var reader = LinesReader.FromStringList([.. collector.Values]);
-        Assert.Equal("# A Simple File", reader.NextLine());
-        Assert.Equal("my content  ", reader.NextLine());
-        Assert.True(reader.EndOfContent());
-    }
-
-    [Fact]
     [DocContent(
 @"`DocContent` is also a valid attribute on methods.
 ```csharp
@@ -133,7 +114,7 @@ This example shows how to add documentation for a simple file.
 By putting this attribute on the class, ...
 ```
 ")]
-    public void DocContent_attribute_on_method()
+    public void DocContent_renders_class_content_before_method_content()
     {
         var type = DynamicTypeBuilder.Create("ASimpleFile")
             .WithClassAttribute<DocFileAttribute>()

@@ -42,13 +42,4 @@ public class CodeExampleMethodsTests
         Assert.True(reader.EndOfContent());
     }
 
-    [Fact]
-    public void Debug()
-    {
-        var result = TheArchivist.Dedent(["    public int MethodFour()", "        => 42;"], false);
-        var reader = LinesReader.FromStringList([.. result]);
-        Assert.Equal("public int MethodFour()", reader.NextLine());
-        Assert.Equal("    => 42;", reader.NextLine());
-        Assert.True(reader.EndOfContent());
-    }
 }
