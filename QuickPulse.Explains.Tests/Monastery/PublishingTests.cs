@@ -43,6 +43,19 @@ namespace QuickPulse.Explains.Tests.Publishing
         }
 
         [Fact]
+        public void Namespace_table_uses_the_first_column_value_as_the_link_text()
+        {
+            var output = Collect.ValuesOf<string>();
+            TheScribe.GetArtery = path => Path.GetFileName(path) == "Index.md"
+                ? output
+                : Collect.ValuesOf<string>();
+
+            Explain.These<LinkedTable.Index>("ignored", navigation: false);
+
+            Assert.Contains("| [Custom label](Rows/Entry.md)| Entry description |", output.Values);
+        }
+
+        [Fact]
         public void Navigation_follows_contents_order_above_and_below_each_page()
         {
             var first = Collect.ValuesOf<string>();
@@ -138,6 +151,24 @@ namespace QuickPulse.Explains.Tests.Publishing
     {
         [DocFile]
         internal class Target;
+    }
+
+    namespace LinkedTable
+    {
+        [DocFile]
+        internal class Index
+        {
+            [DocTable("Rows", "Name", "Description")]
+            public void Entries() { }
+        }
+    }
+
+    namespace LinkedTable.Rows
+    {
+        [DocFile]
+        [DocColumn("Name", "Custom label")]
+        [DocColumn("Description", "Entry description")]
+        internal class Entry;
     }
 
     namespace Duplicates
